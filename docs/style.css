@@ -60,6 +60,36 @@ html, body {
   color: var(--apagado);
 }
 
+/* ---------- crédito (canto superior direito) ---------- */
+.credito {
+  position: fixed;
+  top: max(1.2rem, env(safe-area-inset-top));
+  right: clamp(1rem, 4vw, 3rem);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  max-width: 44vw;
+  text-align: right;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--apagado);
+  animation: entrar 1.2s ease 1.2s both;
+}
+.credito a {
+  color: var(--tinta);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 177, 92, 0.35);
+  transition: color 0.3s, border-color 0.3s;
+}
+.credito a:hover, .credito a:focus-visible { color: var(--brasa); border-color: var(--brasa); outline: none; }
+.credito .ia {
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+  color: rgba(243, 233, 220, 0.38);
+}
+
 /* ---------- HUD inferior ---------- */
 .hud {
   position: fixed;
@@ -285,6 +315,10 @@ html, body {
 
 /* ---------- celular ---------- */
 @media (max-width: 640px) {
+  .topo { max-width: 52vw; }
+  .sub { font-size: 0.62rem; letter-spacing: 0.12em; }
+  .credito { font-size: 0.68rem; max-width: 40vw; }
+  .credito .ia { font-size: 0.6rem; }
   .hud { padding-top: 3rem; }
   .leitura { margin-bottom: 0.6rem; }
   .linha { height: 40px; }
