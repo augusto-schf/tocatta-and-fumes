@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0908">
+  <title>Toccata and Fumes · queimadas no Brasil em som</title>
+  <meta name="description" content="Um ano de focos de incêndio no Brasil transformado em música, com um mapa animado sincronizado.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="mapa" aria-label="Mapa do Brasil com os focos de incêndio aparecendo ao longo do ano"></canvas>
+
+  <header class="topo" id="topo">
+    <h1 class="marca">Toccata <em>and</em> Fumes</h1>
+    <p class="sub">Queimadas no Brasil · <span id="ano">2026</span></p>
+  </header>
+
+  <section class="hud" id="hud">
+    <div class="leitura">
+      <div class="data" id="data">—</div>
+      <div class="contagem"><span class="numero" id="contagem">0</span> <span class="rotulo">focos no dia</span></div>
+    </div>
+
+    <div class="controles">
+      <button class="btn-mini" id="btnPlay" type="button" aria-label="Pausar">
+        <svg class="ico-pausa" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+      </button>
+      <div class="linha" id="linha" role="slider" aria-label="Posição no ano" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <canvas id="faixa"></canvas>
+        <div class="cabeca" id="cabeca"></div>
+      </div>
+    </div>
+
+    <p class="fonte">Dados: INPE · BDQueimadas · satélite AQUA. Cada ponto é um foco; o tamanho é a intensidade (FRP).</p>
+  </section>
+
+  <div class="tela abertura" id="abertura">
+    <div class="conteudo">
+      <p class="sobre entra" style="--d:.1s">Um ano de incêndios no Brasil, em música</p>
+      <h2 class="titulo entra" style="--d:.3s">Toccata <em>and</em> Fumes</h2>
+      <p class="texto entra" style="--d:.55s">Cada meio segundo é um dia. Cada ponto que se acende é um foco detectado por satélite. O volume do fundo cresce com a seca; a melodia, com o fogo.</p>
+      <button class="btn-play entra" id="btnComecar" type="button" style="--d:.8s" disabled aria-label="Começar">
+        <span class="anel"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+      </button>
+      <p class="estado entra" id="estado" style="--d:.9s">carregando…</p>
+      <p class="dica entra" style="--d:1s">🎧 melhor com fones</p>
+    </div>
+  </div>
+
+  <div class="tela final oculta" id="final" aria-hidden="true">
+    <div class="conteudo">
+      <p class="sobre">Em <span id="finalAno">2026</span></p>
+      <p class="grande"><span id="finalTotal">0</span></p>
+      <p class="texto">focos de incêndio em <span id="finalDias">0</span> dias.<br>
+        O pico foi em <span id="finalPico">—</span>, com <span id="finalPicoN">0</span> focos num só dia.</p>
+      <button class="btn-texto" id="btnDeNovo" type="button">Ouvir de novo</button>
+    </div>
+  </div>
+
+  <audio id="audio" preload="auto"></audio>
+  <script src="app.js"></script>
+</body>
+</html>
