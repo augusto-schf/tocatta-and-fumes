@@ -74,3 +74,10 @@ Code comments are in Portuguese.
 ## AI disclaimer
 
 AI (Claude, by Anthropic) was used **only as an assistive tool**: explaining concepts (sound synthesis, signal processing, music theory), debugging, and helping write parts of the code, including the website. The project idea and creative direction are the author's.
+
+## License
+
+- **Code:** [MIT License](LICENSE)
+- **Music and visuals** (`docs/audio/musica.mp3`, website design): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), free to use and share with credit to the author.
+- **Fire data:** INPE, Programa Queimadas (BDQueimadas). Open data, not covered by this project's licenses; please cite the source.
+- **State boundaries:** derived from [click_that_hood](https://github.com/codeforgermany/click_that_hood), MIT License.
