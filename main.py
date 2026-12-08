@@ -3,8 +3,8 @@ from src.config import *
 from src.audio import *
 import numpy as np
 
-TEST_START = 40          # a partir de qual segundo da música
-TEST_DURATION = 40      # quantos segundos gerar (None = música inteira)
+TEST_START = 0          # a partir de qual segundo da música
+TEST_DURATION = None      # quantos segundos gerar (None = música inteira)
 
 if TEST_DURATION is not None:
     d0 = int(TEST_START / DAY)                   # segundo → dia
@@ -94,23 +94,25 @@ R = fundo + mel_R
 # playing the sound
 sound = np.stack([L, R], axis=1)
 sound = sound * volume[:, None]       # volume da seca nos dois canais
+
+# phase 6 crackle: estalos de brasa, mais densos nos dias com mais focos
+taxa_dia = 0.2 + 12 * focos ** 2                       # de 0,2 a ~12 estalos/s
+taxa = np.interp(time_audio, time_days, taxa_dia)      # uma taxa por amostra
+crep = np.stack([crepitar(taxa, seed=1),               # um fogo diferente em cada ouvido
+                 crepitar(taxa, seed=2)], axis=1)
+crep = crep / np.max(np.abs(crep))                     # normaliza a camada
+sound = sound / np.max(np.abs(sound)) + 0.12 * crep    # 0.12 = volume do fogo na mistura
+
+# phase 7 fire: ronco grave e contínuo, mais forte nos dias com mais focos
+intensidade = np.interp(time_audio, time_days, 0.1 + 0.9 * focos ** 1.5)
+chamas = np.stack([fogo(intensidade, seed=3),          # um em cada ouvido
+                   fogo(intensidade, seed=4)], axis=1)
+chamas = chamas / np.max(np.abs(chamas))               # normaliza a camada
+sound = sound + 0.08 * chamas                          # 0.08 = volume baixo do fogo
+
 sound = reverb(sound)
 sound = 0.9 * sound / np.max(np.abs(sound)) # normalize
-import time
 import sounddevice as sd
+salvar_mp3(sound, "docs/audio/musica.mp3")
 sd.play(sound, SR)
-
-# ---------- mostra no console os focos de cada dia, junto com a música ----------
-from src.data import data as dados_brutos
-focos_dia = (dados_brutos.set_index("DataHora").resample("D").size()   # nº real de focos por dia
-             .reindex(diary_data_mean.index, fill_value=0))           # só os dias que estão tocando
-escala = max(focos_dia.max(), 1) / 50                                 # maior barra = 50 caracteres
-
-t0 = time.perf_counter()                                              # momento em que a música começou
-for dia, (data_dia, qtd) in enumerate(focos_dia.items()):
-    espera = t0 + dia * DAY - time.perf_counter()
-    if espera > 0:
-        time.sleep(espera)
-    barra = "█" * int(qtd / escala)
-    print(f"{data_dia:%d/%m/%Y}  {qtd:5d} focos  {barra}")
 sd.wait()

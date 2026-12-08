@@ -82,6 +82,57 @@ def reverb(x, rt60=2.0, mistura=0.3, seed=0):
 
 
 
+def crepitar(taxa, seed=0, corte=500, decaimento=0.008):
+    """
+    Som de brasa: estalos graves e abafados em instantes aleatórios (processo de Poisson).
+    taxa:       array com um valor por amostra = estalos por segundo naquele instante
+    corte:      frequência (Hz) acima da qual o estalo é abafado (menor = mais grave)
+    decaimento: quanto tempo (s) cada estalo leva para sumir (maior = mais encorpado)
+    """
+    rng = np.random.default_rng(seed)
+    n = len(taxa)
+
+    # 1) quando: em cada amostra, a chance de um estalo é taxa / SR
+    acontece = rng.random(n) < taxa / SR
+
+    # 2) quanto: muitos estalos fracos e poucos fortes
+    forca = rng.random(n) ** 3
+    impulsos = acontece * forca * rng.choice([-1, 1], n)
+
+    # 3) como: 3 variações de estalo, todas graves (ruído filtrado + um "tum" grave)
+    k = np.arange(int(0.06 * SR)) / SR
+    f = np.fft.rfftfreq(len(k), 1 / SR)
+    som = np.zeros(n)
+    grupo = rng.integers(0, 3, n)                         # cada estalo usa uma das 3 variações
+    for v, fator in enumerate((0.6, 1.0, 1.5)):
+        ruido = rng.standard_normal(len(k))
+        ruido = np.fft.irfft(np.fft.rfft(ruido) / (1 + (f / (corte * fator)) ** 4), len(k))  # tira os agudos
+        tum = np.sin(2 * np.pi * rng.uniform(70, 140) * k) * np.exp(-k / 0.02)                # corpo grave
+        estalo = (ruido / np.max(np.abs(ruido)) + 0.6 * tum) * np.exp(-k / (decaimento * fator))
+        som += convolver(impulsos * (grupo == v), estalo)[:n]
+    return som
+
+def fogo(intensidade, seed=0, corte=180):
+    """
+    Ronco grave e contínuo de fogo: ruído filtrado que "respira" (oscila devagar).
+    intensidade: array com um valor por amostra, de 0 a 1 (quanto fogo naquele instante)
+    corte:       frequência (Hz) acima da qual o som é abafado (menor = mais grave)
+    """
+    rng = np.random.default_rng(seed)
+    n = len(intensidade)
+
+    # ruído com só os graves: corta acima de `corte` e abaixo de 35 Hz (inaudível)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    filtro = 1 / (1 + (f / corte) ** 4) / (1 + (35 / np.maximum(f, 1)) ** 4)
+    ronco = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) * filtro, n)
+    ronco /= np.max(np.abs(ronco))
+
+    # "respiração" das chamas: o volume oscila devagar e de forma irregular (~2 vezes por segundo)
+    pontos = int(n / SR * 2) + 2
+    respiro = np.interp(np.arange(n), np.linspace(0, n, pontos), rng.uniform(0.6, 1.0, pontos))
+
+    return ronco * respiro * intensidade
+
 import subprocess
 import wave
 from pathlib import Path

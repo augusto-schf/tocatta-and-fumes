@@ -78,7 +78,8 @@
 
       ajustarTela();
       ui.btnComecar.disabled = false;
-      ui.estado.textContent = semAudio ? "sem música · só a animação" : "toque para começar";
+      ui.estado.textContent = semAudio ? "sem música · só a animação" : "toque no play para começar";
+      if (!iniciado) $("dica").textContent = "🎧 toque em qualquer lugar para ouvir o fogo";
       requestAnimationFrame(quadro);
     })
     .catch((e) => {
@@ -360,6 +361,111 @@
   }
 
   // =====================================================================
+  //  som ambiente do fogo no menu (gerado ao vivo com a Web Audio API)
+  //  Os navegadores só liberam som depois de um toque ou clique na página,
+  //  então o fogo começa no primeiro toque em qualquer lugar.
+  // =====================================================================
+  let ambiente = null;
+
+  function iniciarFogoAmbiente() {
+    if (ambiente || iniciado) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ac = new AC();
+    const agora = ac.currentTime;
+
+    // volume geral: entra devagar (3 s) e passa por um compressor para nunca estourar
+    const mestre = ac.createGain();
+    mestre.gain.setValueAtTime(0, agora);
+    mestre.gain.linearRampToValueAtTime(1, agora + 3);
+    const comp = ac.createDynamicsCompressor();
+    mestre.connect(comp).connect(ac.destination);
+
+    // --- ronco: ruído estéreo em loop, só com os graves (35 a 180 Hz) ---
+    const seg = 6;
+    const ruido = ac.createBuffer(2, ac.sampleRate * seg, ac.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = ruido.getChannelData(c);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const fonte = ac.createBufferSource();
+    fonte.buffer = ruido;
+    fonte.loop = true;
+    const lp1 = ac.createBiquadFilter(); lp1.type = "lowpass"; lp1.frequency.value = 180;
+    const lp2 = ac.createBiquadFilter(); lp2.type = "lowpass"; lp2.frequency.value = 180;
+    const hp = ac.createBiquadFilter();  hp.type = "highpass"; hp.frequency.value = 35;
+    const respiro = ac.createGain();
+    respiro.gain.value = 2.2;
+    fonte.connect(lp1).connect(lp2).connect(hp).connect(respiro).connect(mestre);
+
+    // "respiração" das chamas: duas oscilações lentas somadas no volume do ronco
+    for (const [freq, prof] of [[0.37, 0.5], [0.83, 0.35]]) {
+      const lfo = ac.createOscillator();
+      const g = ac.createGain();
+      lfo.frequency.value = freq;
+      g.gain.value = prof;
+      lfo.connect(g).connect(respiro.gain);
+      lfo.start();
+    }
+    fonte.start();
+
+    // --- estalos de brasa: graves, em instantes aleatórios (processo de Poisson) ---
+    const estalos = [0.6, 1.0, 1.5].map((fator) => {
+      const n = Math.floor(ac.sampleRate * 0.06);
+      const b = ac.createBuffer(1, n, ac.sampleRate);
+      const d = b.getChannelData(0);
+      const freqTum = 70 + Math.random() * 70;
+      for (let i = 0; i < n; i++) {
+        const t = i / ac.sampleRate;
+        const ruidoI = Math.random() * 2 - 1;
+        const tum = 0.6 * Math.sin(2 * Math.PI * freqTum * t) * Math.exp(-t / 0.02);
+        d[i] = (ruidoI + tum) * Math.exp(-t / (0.008 * fator));
+      }
+      return { buffer: b, corte: 500 * fator };
+    });
+
+    function estalar() {
+      if (!ambiente) return;
+      const e = estalos[Math.floor(Math.random() * estalos.length)];
+      const s = ac.createBufferSource();
+      s.buffer = e.buffer;
+      const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = e.corte;
+      const g = ac.createGain(); g.gain.value = 0.15 + 1.4 * Math.pow(Math.random(), 3);
+      const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+      if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; s.connect(f).connect(g).connect(pan).connect(mestre); }
+      else s.connect(f).connect(g).connect(mestre);
+      s.start();
+      // próximo estalo: intervalo exponencial com média de 1/3 s (cerca de 3 estalos por segundo)
+      ambiente.timer = setTimeout(estalar, (-Math.log(1 - Math.random()) / 3) * 1000);
+    }
+
+    ambiente = { ac, mestre, timer: 0 };
+    estalar();
+    $("dica").textContent = "🎧 melhor com fones";
+  }
+
+  function pararFogoAmbiente() {
+    if (!ambiente) return;
+    const { ac, mestre, timer } = ambiente;
+    clearTimeout(timer);
+    ambiente = null;
+    const agora = ac.currentTime;
+    mestre.gain.cancelScheduledValues(agora);
+    mestre.gain.setValueAtTime(mestre.gain.value, agora);
+    mestre.gain.linearRampToValueAtTime(0, agora + 2);    // o fogo some enquanto a música entra
+    setTimeout(() => ac.close(), 2300);
+  }
+
+  // primeiro toque/clique/tecla em qualquer lugar (menos no play) liga o fogo
+  function primeiroToque(ev) {
+    if (iniciado || !dados) return;
+    if (ev.target && ev.target.closest && ev.target.closest("#btnComecar")) return;
+    iniciarFogoAmbiente();
+  }
+  window.addEventListener("pointerdown", primeiroToque);
+  window.addEventListener("keydown", primeiroToque);
+
+  // =====================================================================
   //  controles
   // =====================================================================
   function tocar() {
@@ -383,6 +489,7 @@
   }
 
   function comecar() {
+    pararFogoAmbiente();
     iniciado = true;
     limparBrasas();
     tUlt = 0;
